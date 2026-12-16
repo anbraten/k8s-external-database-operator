@@ -25,18 +25,24 @@ jobs:
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
       - name: Build & publish container images
+        id: image
         run: |
           export VERSION=${GITHUB_REF#refs/*/}
           export IMG="anbraten/external-database-operator:${VERSION}"
           make build
           make docker-build
           make docker-push
+          DIGEST=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${IMG}" | grep -m1 -o 'sha256:[0-9a-f]\{64\}')
+          echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
 
       - name: Generate latest manifest file
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
         run: |
           export VERSION=${GITHUB_REF#refs/*/}
-          export IMG="anbraten/external-database-operator:${VERSION}"
+          export IMG="anbraten/external-database-operator:${VERSION}@${DIGEST}"
           make generate-manifests
+          grep -F "image: ${IMG}" deploy/external-database-controller.yml
 
       - name: Release latest manifest
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
