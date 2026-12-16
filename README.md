@@ -81,13 +81,8 @@ make test
 
 ## Release
 
-To release a new version of the controller run:
+To release a new version of the controller, create a new [GitHub release](https://github.com/anbraten/k8s-external-database-operator/releases/new) with a new tag (e.g. `0.7.1`, without a `v` prefix).
 
-```bash
-export VERSION="0.0.1"
-export IMG="anbraten/external-database-operator:${VERSION}"
-make docker-build
-make docker-push
-make generate-manifests
-cat deploy/external-database-controller.yml
-```
+The [release workflow](.github/workflows/release.yml) then builds and pushes the container image `anbraten/external-database-operator:<tag>`, generates the manifest with that image version pinned to the pushed image digest (`<tag>@sha256:...`) and attaches it to the release as `external-database-controller.yml`.
+
+The image version `0.0.1` in the committed `deploy/external-database-controller.yml` and `config/manager/kustomization.yaml` is a placeholder and must not be changed.
