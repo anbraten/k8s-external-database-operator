@@ -1,13 +1,17 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended",
+    "config:best-practices",
+    ":pinAllExceptPeerDependencies",
+    ":dependencyDashboardApproval",
     ":semanticCommits",
-    ":dependencyDashboard",
-    "docker:pinDigests",
     "helpers:pinGitHubActionDigestsToSemver"
   ],
-  "postUpdateOptions": ["gomodTidy"],
+  "osvVulnerabilityAlerts": true,
+  "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
+  "kubernetes": {
+    "managerFilePatterns": ["/^config/scorecard/.+\\.ya?ml$/"]
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -27,6 +31,18 @@
         "sigs.k8s.io/controller-runtime",
         "sigs.k8s.io/controller-tools"
       ]
+    },
+    {
+      "description": "Keep the Go toolchain in go.mod and the golang builder image in the Dockerfile in sync",
+      "groupName": "go",
+      "matchDatasources": ["golang-version", "docker"],
+      "matchPackageNames": ["go", "golang"]
+    },
+    {
+      "description": "MSSQL tags look like 2022-CU28-GDR1-ubuntu-22.04, which docker versioning cannot compare",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["mcr.microsoft.com/mssql/server"],
+      "versioning": "regex:^(?<major>\\d+)-CU(?<minor>\\d+)(?:-GDR(?<patch>\\d+))?-(?<compatibility>ubuntu-\\d+\\.\\d+)$"
     }
   ]
 }
