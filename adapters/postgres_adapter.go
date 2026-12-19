@@ -146,10 +146,10 @@ func (adapter postgresAdapter) ApplyAdapterSpecificSpec(ctx context.Context, spe
 	return adapter.ensureExtensions(ctx, spec.Database, spec.Postgres.Extensions)
 }
 
-// ensureExtensions creates the given extensions in the database which do not exist yet. Existing
-// extensions which are not part of the list are kept. Extensions are created by the admin user of
-// the operator, as most extensions (e.g. vector) are not trusted and therefore can't be created by
-// the database user itself.
+// ensureExtensions creates the given extensions in the database, if they do not exist yet.
+// Existing extensions which are not part of the list are kept. Extensions are created by
+// the admin user of the operator, as most extensions (e.g. vector) are not trusted and therefore
+// can't be created by the database user itself.
 func (adapter postgresAdapter) ensureExtensions(ctx context.Context, database string, extensions []string) error {
 	if len(extensions) == 0 {
 		return nil
@@ -166,25 +166,7 @@ func (adapter postgresAdapter) ensureExtensions(ctx context.Context, database st
 			return err
 		}
 
-		var exists bool
-		err = conn.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = $1);", extension).Scan(&exists)
-		if err != nil {
-			return err
-		}
-		if exists {
-			continue
-		}
-
-		var available bool
-		err = conn.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = $1);", extension).Scan(&available)
-		if err != nil {
-			return err
-		}
-		if !available {
-			return fmt.Errorf("extension '%s' is not installed on the postgres server", extension)
-		}
-
-		query := fmt.Sprintf("CREATE EXTENSION IF NOT EXISTS \"%s\";", extension)
+		query := fmt.Sprintf("CREATE EXTENSION IF NOT EXISTS \"%s\"", extension)
 		if _, err = conn.Exec(ctx, query); err != nil {
 			return err
 		}

@@ -201,7 +201,7 @@ func TestPostgresApplyAdapterSpecificSpecExtensions(t *testing.T) {
 
 	// extensions which aren't installed on the server are reported
 	err = applyExtensions("does_not_exist")
-	if err == nil || !strings.Contains(err.Error(), "not installed") {
+	if err == nil || !strings.Contains(err.Error(), `extension "does_not_exist" is not available`) {
 		t.Fatalf("Expected error for missing extension, got: %v", err)
 	}
 
