@@ -53,6 +53,9 @@ spec:
       - vector
 ```
 
+Extensions are created in the listed order. Extensions required by another extension have to be listed before it, e.g. `[cube, earthdistance]`.
+Alternatively set `cascadeExtensions: true` to create required extensions automatically (`CREATE EXTENSION ... CASCADE`).
+
 Extensions are created on the next reconcile, so they can be added to existing databases as well.
 Extensions removed from the list are **not** dropped, as this would delete all data using them (e.g. all `vector` columns).
 The `postgres` settings can only be used with `type: postgres`.

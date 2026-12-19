@@ -29,13 +29,18 @@ type DatabaseSpec struct {
 
 // PostgresSpec defines settings which are only supported by postgres databases
 type PostgresSpec struct {
-	// Extensions which will be created in the database (e.g. vector, postgis, pg_trgm).
+	// Extensions which will be created in the database (e.g. vector, postgis, pg_trgm) in the listed order.
 	// The extensions have to be installed on the postgres server.
+	// Extensions required by a listed extension (e.g. cube for earthdistance) have to be listed before it,
+	// unless cascadeExtensions is enabled.
 	// Extensions removed from this list are not dropped from the database, as this would delete all data using them.
 	// +optional
-	// +listType=set
 	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9]+?[a-zA-Z0-9_-]*?$`
 	Extensions []string `json:"extensions,omitempty"`
+
+	// Also create the extensions required by the listed extensions (CREATE EXTENSION ... CASCADE).
+	// +optional
+	CascadeExtensions bool `json:"cascadeExtensions,omitempty"`
 }
 
 // DatabaseStatus defines the observed state of Database

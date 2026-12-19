@@ -137,12 +137,15 @@ func TestPostgresApplyAdapterSpecificSpecExtensions(t *testing.T) {
 	if !ok {
 		t.Fatalf("Expected postgres adapter to support adapter specific settings")
 	}
-	applyExtensions := func(extensions ...string) error {
+	applyExtensionsWithCascade := func(cascade bool, extensions ...string) error {
 		return specificSpecAdapter.ApplyAdapterSpecificSpec(ctx, v1alpha1.DatabaseSpec{
 			Type:     "postgres",
 			Database: databaseName,
-			Postgres: &v1alpha1.PostgresSpec{Extensions: extensions},
+			Postgres: &v1alpha1.PostgresSpec{Extensions: extensions, CascadeExtensions: cascade},
 		})
+	}
+	applyExtensions := func(extensions ...string) error {
+		return applyExtensionsWithCascade(false, extensions...)
 	}
 
 	t.Cleanup(func() {
@@ -203,6 +206,18 @@ func TestPostgresApplyAdapterSpecificSpecExtensions(t *testing.T) {
 	err = applyExtensions("does_not_exist")
 	if err == nil || !strings.Contains(err.Error(), `extension "does_not_exist" is not available`) {
 		t.Fatalf("Expected error for missing extension, got: %v", err)
+	}
+
+	// required extensions are only created with cascade (earthdistance requires cube)
+	err = applyExtensions("earthdistance")
+	if err == nil || !strings.Contains(err.Error(), `required extension "cube" is not installed`) {
+		t.Fatalf("Expected error for missing required extension, got: %v", err)
+	}
+	if err := applyExtensionsWithCascade(true, "earthdistance"); err != nil {
+		t.Fatalf("Error creating extension with cascade: %s", err)
+	}
+	if _, err := client.Exec(ctx, "SELECT earth_distance(ll_to_earth(0, 0), ll_to_earth(0, 1));"); err != nil {
+		t.Fatalf("Error using extension created with cascade: %s", err)
 	}
 
 	// invalid extension names are rejected

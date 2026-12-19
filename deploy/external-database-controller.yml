@@ -54,16 +54,21 @@ spec:
               postgres:
                 description: Postgres specific settings (only allowed if type is postgres)
                 properties:
+                  cascadeExtensions:
+                    description: Also create the extensions required by the listed
+                      extensions (CREATE EXTENSION ... CASCADE).
+                    type: boolean
                   extensions:
                     description: |-
-                      Extensions which will be created in the database (e.g. vector, postgis, pg_trgm).
+                      Extensions which will be created in the database (e.g. vector, postgis, pg_trgm) in the listed order.
                       The extensions have to be installed on the postgres server.
+                      Extensions required by a listed extension (e.g. cube for earthdistance) have to be listed before it,
+                      unless cascadeExtensions is enabled.
                       Extensions removed from this list are not dropped from the database, as this would delete all data using them.
                     items:
                       pattern: ^[a-zA-Z0-9]+?[a-zA-Z0-9_-]*?$
                       type: string
                     type: array
-                    x-kubernetes-list-type: set
                 type: object
               type:
                 description: 'Type of the database. (currently supported: mysql, couchdb,

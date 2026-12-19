@@ -143,14 +143,14 @@ func (adapter postgresAdapter) ApplyAdapterSpecificSpec(ctx context.Context, spe
 		return nil
 	}
 
-	return adapter.ensureExtensions(ctx, spec.Database, spec.Postgres.Extensions)
+	return adapter.ensureExtensions(ctx, spec.Database, spec.Postgres.Extensions, spec.Postgres.CascadeExtensions)
 }
 
-// ensureExtensions creates the given extensions in the database, if they do not exist yet.
-// Existing extensions which are not part of the list are kept. Extensions are created by
+// ensureExtensions creates the given extensions in the database in the given order, if they do not
+// exist yet. Existing extensions which are not part of the list are kept. Extensions are created by
 // the admin user of the operator, as most extensions (e.g. vector) are not trusted and therefore
-// can't be created by the database user itself.
-func (adapter postgresAdapter) ensureExtensions(ctx context.Context, database string, extensions []string) error {
+// can't be created by the database user itself. With cascade, required extensions are created too.
+func (adapter postgresAdapter) ensureExtensions(ctx context.Context, database string, extensions []string, cascade bool) error {
 	if len(extensions) == 0 {
 		return nil
 	}
@@ -167,6 +167,9 @@ func (adapter postgresAdapter) ensureExtensions(ctx context.Context, database st
 		}
 
 		query := fmt.Sprintf("CREATE EXTENSION IF NOT EXISTS \"%s\"", extension)
+		if cascade {
+			query += " CASCADE"
+		}
 		if _, err = conn.Exec(ctx, query); err != nil {
 			return err
 		}
